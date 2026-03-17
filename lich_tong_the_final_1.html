@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lịch tổng thể — Lão khoa + APTIS + Piano + Conan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Be Vietnam Pro',sans-serif;background:#f5f4f0;color:#222;padding:12px}
+
+  /* ── TABS ── */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .tab{padding:7px 16px;border-radius:20px;border:1.5px solid #ddd;cursor:pointer;background:transparent;color:#666;font-size:13px;font-family:inherit;font-weight:500;transition:all .2s}
+  .tab:hover{border-color:#185FA5;color:#185FA5}
+  .tab.active{background:#185FA5;color:#fff;border-color:#185FA5}
+  .view{display:none}.view.active{display:block}
+
+  /* ── LEGEND ── */
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#555}
+  .ldot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+
+  /* ── WEEK NAV ── */
+  .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .week-title{font-size:14px;font-weight:700;color:#1F3864}
+  .nav-btn{padding:5px 14px;border-radius:16px;border:1.5px solid #ddd;cursor:pointer;background:#fff;font-size:12px;font-family:inherit;color:#555;transition:all .15s}
+  .nav-btn:hover{border-color:#185FA5;color:#185FA5}
+
+  /* ── DAY CARD ── */
+  .day-card{background:#fff;border-radius:12px;border:1px solid #e0ddd6;margin-bottom:8px;overflow:hidden}
+  .day-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;transition:background .15s}
+  .day-header:hover{background:#fafaf8}
+  .day-left{display:flex;align-items:center;gap:10px}
+  .day-date{font-weight:700;font-size:14px;color:#1F3864;min-width:110px}
+  .day-tags{display:flex;gap:5px;flex-wrap:wrap}
+  .dtag{font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600}
+  .dtag-free    {background:#e8f8f1;color:#0F6E56}
+  .dtag-duty    {background:#FAEEDA;color:#854F0B}
+  .dtag-recovery{background:#f0ede8;color:#666}
+  .dtag-class   {background:#E6F1FB;color:#185FA5}
+  .dtag-online  {background:#e8f8f1;color:#0F6E56}
+  .dtag-special {background:#FFF0D6;color:#854F0B}
+  .dtag-exam    {background:#FCEBEB;color:#A32D2D}
+  .dtag-holiday {background:#EDE7F6;color:#4527A0}
+  .chevron{font-size:11px;color:#aaa;transition:transform .2s}
+  .chevron.open{transform:rotate(180deg)}
+
+  .day-body{display:none;border-top:1px solid #f0ede8}
+  .day-body.open{display:block}
+
+  /* pill summary */
+  .pill-row{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px 4px}
+  .spill{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+  /* blocks */
+  .block{display:flex;gap:10px;align-items:flex-start;padding:7px 14px;border-bottom:1px solid #f5f3ef}
+  .block:last-child{border-bottom:none}
+  .dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .btime{font-size:11px;color:#aaa;min-width:92px;flex-shrink:0}
+  .bact{font-size:13px;font-weight:600;color:#1a1a1a}
+  .bnote{font-size:11px;color:#888;margin-top:2px;line-height:1.5}
+  .bloc-class{background:#f0f7ff;border-left:3px solid #378ADD;padding:7px 14px 7px 11px}
+  .bloc-exam{background:#fff5f5;border-left:3px solid #E24B4A;padding:7px 14px 7px 11px}
+
+  /* ── OVERVIEW (lịch học BV) ── */
+  .month-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;border-bottom:1.5px solid #e0ddd6;padding-bottom:4px;margin:16px 0 8px}
+  .scard{border-radius:12px;margin-bottom:8px;overflow:hidden;border:1px solid #e0ddd6;background:#fff}
+  .scard-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer}
+  .scard-header:hover{filter:brightness(.97)}
+  .scard-body{padding:10px 14px 12px;display:none;border-top:1px solid #f0ede8}
+  .scard-body.open{display:block}
+  .lesson{padding:5px 0;border-bottom:1px dashed #f0ede8}
+  .lesson:last-of-type{border-bottom:none}
+  .lesson-row{display:flex;gap:8px;align-items:baseline}
+  .lesson-time{font-size:11px;color:#aaa;min-width:42px}
+  .lesson-title{font-size:13px;font-weight:600;color:#1a1a1a}
+  .lesson-gv{font-size:11px;color:#999;margin-top:2px;margin-left:50px}
+  .aptis-note{margin-top:8px;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:600;border-left:3px solid}
+
+  /* ── ALERTS ── */
+  .alert-card{border-radius:10px;padding:12px 14px;margin-bottom:8px;border-left:4px solid}
+  .ac-red{background:#FCEBEB;border-color:#E24B4A}
+  .ac-orange{background:#FFF8EE;border-color:#EF9F27}
+  .ac-blue{background:#EEF5FF;border-color:#378ADD}
+  .ac-green{background:#e8f8f1;border-color:#1D9E75}
+  .ac-gray{background:#F5F4F0;border-color:#888}
+  .alert-title{font-size:13px;font-weight:700;margin-bottom:5px}
+  .at-red{color:#A32D2D}.at-orange{color:#854F0B}.at-blue{color:#185FA5}.at-green{color:#0F6E56}.at-gray{color:#444}
+  .alert-body{font-size:13px;color:#444;line-height:1.7}
+
+  .badge-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .badge{font-size:11px;padding:4px 10px;border-radius:10px;font-weight:600}
+  .b-red{background:#FCEBEB;color:#A32D2D}
+  .b-orange{background:#FAEEDA;color:#854F0B}
+  .b-blue{background:#E6F1FB;color:#185FA5}
+  .b-green{background:#e8f8f1;color:#0F6E56}
+
+  /* ── TIMER ── */
+  .timer-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .timer-card{background:#fff;border-radius:14px;border:1px solid #e0ddd6;padding:16px;text-align:center}
+  .timer-card h3{font-size:12px;font-weight:700;color:#888;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}
+  .timer-display{font-size:42px;font-weight:700;color:#1F3864;letter-spacing:2px;font-variant-numeric:tabular-nums;margin-bottom:12px;line-height:1}
+  .timer-sub{font-size:11px;color:#aaa;margin-bottom:12px;min-height:16px}
+  .timer-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .tbtn{padding:6px 14px;border-radius:20px;border:1.5px solid #ddd;cursor:pointer;background:#fff;font-size:12px;font-family:inherit;font-weight:600;color:#555;transition:all .15s}
+  .tbtn:hover{border-color:#185FA5;color:#185FA5}
+  .tbtn.primary{background:#185FA5;color:#fff;border-color:#185FA5}
+  .tbtn.primary:hover{background:#0C447C}
+  .tbtn.danger{background:#E24B4A;color:#fff;border-color:#E24B4A}
+  .tbtn.success{background:#1D9E75;color:#fff;border-color:#1D9E75}
+  .pomo-state{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;margin-bottom:8px}
+  .pomo-work{background:#E6F1FB;color:#185FA5}
+  .pomo-break{background:#e8f8f1;color:#0F6E56}
+  .pomo-count{font-size:11px;color:#888;margin-top:6px}
+  .custom-input{display:flex;gap:6px;justify-content:center;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .custom-input input{width:54px;padding:5px 8px;border-radius:8px;border:1.5px solid #ddd;font-size:14px;text-align:center;font-family:inherit;font-weight:700;color:#1F3864}
+  .custom-input label{font-size:11px;color:#888}
+  .progress-ring{margin:0 auto 10px;display:block}
+  .block-remind{background:#fff;border-radius:14px;border:1px solid #e0ddd6;padding:14px;margin-top:0}
+  .block-remind h3{font-size:12px;font-weight:700;color:#888;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+  .remind-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+  .remind-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#f5f4f0;font-size:12px}
+  .remind-time{font-weight:700;color:#1F3864;min-width:72px}
+  .remind-act{color:#444;flex:1}
+  .remind-btn{padding:3px 10px;border-radius:10px;border:1px solid #ddd;cursor:pointer;background:#fff;font-size:11px;font-weight:600;color:#555;white-space:nowrap}
+  .remind-btn:hover{background:#185FA5;color:#fff;border-color:#185FA5}
+  /* ── MUSIC ── */
+  .music-wrap{display:flex;flex-direction:column;gap:12px}
+  .music-header{font-size:12px;font-weight:700;color:#888;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+  .music-add{display:flex;gap:8px;align-items:center}
+  .music-add input{flex:1;padding:8px 12px;border-radius:10px;border:1.5px solid #ddd;font-size:13px;font-family:inherit;color:#222;outline:none}
+  .music-add input:focus{border-color:#185FA5}
+  .music-add input::placeholder{color:#bbb}
+  .music-name-input{flex:1;padding:7px 12px;border-radius:10px;border:1.5px solid #ddd;font-size:13px;font-family:inherit;color:#222;outline:none}
+  .music-name-input:focus{border-color:#185FA5}
+  .music-playlist{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .music-item{background:#fff;border-radius:12px;border:1px solid #e0ddd6;overflow:hidden}
+  .music-item-header{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+  .music-thumb{width:44px;height:44px;border-radius:8px;background:#f0f0f0;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}
+  .music-thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+  .music-info{flex:1;min-width:0}
+  .music-title{font-size:13px;font-weight:600;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .music-url{font-size:11px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .music-actions{display:flex;gap:6px;flex-shrink:0}
+  .mact-btn{padding:4px 10px;border-radius:8px;border:1px solid #ddd;cursor:pointer;background:#fff;font-size:11px;font-weight:600;color:#555}
+  .mact-btn:hover{background:#E6F1FB;border-color:#378ADD;color:#185FA5}
+  .mact-btn.del:hover{background:#FCEBEB;border-color:#E24B4A;color:#A32D2D}
+  .music-player{border-top:1px solid #f0ede8;background:#000;border-radius:0 0 12px 12px;overflow:hidden}
+  .music-player iframe{width:100%;display:block}
+  .music-empty{text-align:center;padding:32px;color:#bbb;font-size:13px}
+  .mood-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .mood-tag{padding:4px 12px;border-radius:14px;border:1.5px solid #ddd;cursor:pointer;font-size:12px;font-weight:600;color:#666;background:#fff;transition:all .15s}
+  .mood-tag.active{border-color:#185FA5;color:#185FA5;background:#E6F1FB}
+  .add-form{background:#fff;border-radius:12px;border:1px solid #e0ddd6;padding:14px;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+
+<h1 style="font-size:17px;font-weight:700;color:#1F3864;margin-bottom:2px">Lịch tổng thể 2026</h1>
+<p style="font-size:11px;color:#888;margin-bottom:14px">APTIS C1 thi 29/04 · 19h00 | Reading→Listening→Writing ưu tiên, Speaking 2 tuần cuối | Piano · Conan</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="sw('daily',this)">Lịch ngày</button>
+  <button class="tab" onclick="sw('overview',this)">Lịch học BV</button>
+  <button class="tab" onclick="sw('alerts',this)">Lưu ý</button>
+  <button class="tab" onclick="sw('timer',this)">⏱ Timer</button>
+  <button class="tab" onclick="sw('music',this)">🎵 Nhạc</button>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 1: LỊCH NGÀY (theo tuần)
+════════════════════════════════════════ -->
+<div id="view-daily" class="view active">
+
+<div class="legend">
+  <span class="leg"><span class="ldot" style="background:#3266ad"></span>APTIS</span>
+  <span class="leg"><span class="ldot" style="background:#1D9E75"></span>Chuyên môn / lớp học</span>
+  <span class="leg"><span class="ldot" style="background:#7F77DD"></span>Thu thập số liệu</span>
+  <span class="leg"><span class="ldot" style="background:#EF9F27"></span>Piano</span>
+  <span class="leg"><span class="ldot" style="background:#E24B4A"></span>Conan</span>
+  <span class="leg"><span class="ldot" style="background:#888"></span>Nghỉ / buffer</span>
+  <span class="leg"><span class="ldot" style="background:#A32D2D"></span>Thi</span>
+</div>
+
+<div class="week-nav">
+  <button class="nav-btn" onclick="changeWeek(-1)">← Tuần trước</button>
+  <div class="week-title" id="week-title"></div>
+  <button class="nav-btn" onclick="changeWeek(1)">Tuần sau →</button>
+</div>
+
+<div id="days-container"></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 2: LỊCH HỌC BV THỐNG NHẤT
+════════════════════════════════════════ -->
+<div id="view-overview" class="view">
+  <div class="badge-row">
+    <span class="badge b-red">16/04 – Giữa kỳ tự luận</span>
+    <span class="badge b-orange">29/04 19h00 – Thi APTIS C1</span>
+    <span class="badge b-red">07/05 – Cuối môn trắc nghiệm</span>
+    <span class="badge b-red">28/05 – Thi lần 2 (viết)</span>
+  </div>
+  <div id="overview-content"></div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 3: LƯU Ý QUAN TRỌNG
+════════════════════════════════════════ -->
+<div id="view-alerts" class="view">
+  <div class="alert-card ac-red">
+    <div class="alert-title at-red">3 mốc thi dồn vào tháng 4–5</div>
+    <div class="alert-body">Kiểm tra giữa kỳ tự luận <strong>16/4</strong> → Thi APTIS C1 <strong>29/04 lúc 19h00</strong> → Thi cuối môn trắc nghiệm <strong>07/5</strong>. Không nhận thêm việc, bảo vệ thời gian ngủ, giữ piano và Conan như van giải áp.<br><br><strong>Chiến lược APTIS:</strong> Tuần 1–4 tập trung Reading + Listening + Writing (dễ lấy điểm). Speaking chỉ luyện 2 tuần cuối (20–30/4).</div>
+  </div>
+  <div class="alert-card ac-orange">
+    <div class="alert-title at-orange">Địa điểm đặc biệt — dễ nhầm!</div>
+    <div class="alert-body">
+      <strong>01/4:</strong> GĐ 5 – BVTN &nbsp;·&nbsp; <strong>09/4:</strong> GĐ 9C<br>
+      <strong>21–23/4:</strong> GĐ 3C (3 ngày liên tiếp)<br>
+      <strong>16/4 &amp; 07/5:</strong> GĐ 6A (ngày thi)<br>
+      → Lưu vào Google Calendar, bật nhắc nhở trước 1 tiếng.
+    </div>
+  </div>
+  <div class="alert-card ac-blue">
+    <div class="alert-title at-blue">Ôn giữa kỳ tự luận (16/4)</div>
+    <div class="alert-body">Hỏi theo tiếp cận: <strong>chẩn đoán + xử trí + đặc thù NCT</strong>. Ôn 4 nhóm: Tim mạch · Hô hấp · Thần kinh · Nội tiết-Thận. Với mỗi bệnh: nhớ 3 điểm đặc thù ở NCT so với người trẻ.</div>
+  </div>
+  <div class="alert-card ac-orange">
+    <div class="alert-title at-orange">Tuần 20–24/4 áp lực nhất</div>
+    <div class="alert-body">Học <strong>4 ngày liên tiếp</strong> T2–T5 (GĐ 3C) + APTIS thi cuối tháng. Sáng mỗi ngày chỉ làm <strong>1 việc duy nhất</strong>: APTIS mock test hoặc speaking. Tối sau học: ôn nhẹ 30p rồi nghỉ.</div>
+  </div>
+  <div class="alert-card ac-green">
+    <div class="alert-title at-green">Học kép — Lão khoa + APTIS</div>
+    <div class="alert-body">Đọc guideline tiếng Anh cùng chủ đề bài học (AGS Beers, NICE Frailty, ACC/AHA). Sau mỗi bài: viết tóm tắt 5 câu tiếng Anh → luyện Writing APTIS. Từ vựng y khoa = từ vựng học thuật C1.</div>
+  </div>
+  <div class="alert-card ac-green">
+    <div class="alert-title at-green">Conan phụ đề Anh = Listening miễn phí</div>
+    <div class="alert-body">Chuyển sang xem phụ đề tiếng Anh ngay hôm nay. Không tốn thêm thời gian nhưng luyện Listening APTIS mỗi tối.</div>
+  </div>
+  <div class="alert-card ac-gray">
+    <div class="alert-title at-gray">Piano & Conan — giữ nguyên mọi giai đoạn</div>
+    <div class="alert-body">Dù áp lực đến đâu, <strong>không bỏ 45p piano và 1 tập Conan mỗi tối</strong>. Đây là van giải áp — bỏ đi não sẽ kiệt sức nhanh hơn.</div>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     TAB 4: TIMER
+════════════════════════════════════════ -->
+<div id="view-timer" class="view">
+
+  <div class="timer-wrap">
+
+    <!-- POMODORO -->
+    <div class="timer-card">
+      <h3>Pomodoro</h3>
+      <div id="pomo-state" class="pomo-state pomo-work">Học</div>
+      <svg class="progress-ring" width="100" height="100">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#f0ede8" stroke-width="7"/>
+        <circle id="pomo-ring" cx="50" cy="50" r="44" fill="none" stroke="#185FA5" stroke-width="7"
+          stroke-dasharray="276.46" stroke-dashoffset="0" stroke-linecap="round"
+          transform="rotate(-90 50 50)" style="transition:stroke-dashoffset .5s"/>
+      </svg>
+      <div class="timer-display" id="pomo-display">25:00</div>
+      <div class="pomo-count" id="pomo-count">Pomodoro #1</div>
+      <div class="timer-btns">
+        <button class="tbtn primary" id="pomo-btn" onclick="pomoBtnClick()">Bắt đầu</button>
+        <button class="tbtn" onclick="pomoReset()">Reset</button>
+        <button class="tbtn" onclick="pomoSkip()">Skip →</button>
+      </div>
+    </div>
+
+    <!-- ĐẾM NGƯỢC TỰ CHỈNH -->
+    <div class="timer-card">
+      <h3>Đếm ngược</h3>
+      <div class="custom-input">
+        <div style="text-align:center">
+          <input type="number" id="cd-h" value="0" min="0" max="23" oninput="cdUpdate()">
+          <div><label>giờ</label></div>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:#ddd;padding-top:2px">:</div>
+        <div style="text-align:center">
+          <input type="number" id="cd-m" value="25" min="0" max="59" oninput="cdUpdate()">
+          <div><label>phút</label></div>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:#ddd;padding-top:2px">:</div>
+        <div style="text-align:center">
+          <input type="number" id="cd-s" value="0" min="0" max="59" oninput="cdUpdate()">
+          <div><label>giây</label></div>
+        </div>
+      </div>
+      <div class="timer-display" id="cd-display">25:00</div>
+      <div class="timer-sub" id="cd-sub">Sẵn sàng</div>
+      <div class="timer-btns">
+        <button class="tbtn primary" id="cd-btn" onclick="cdBtnClick()">Bắt đầu</button>
+        <button class="tbtn" onclick="cdReset()">Reset</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px">
+        <button class="tbtn" onclick="cdPreset(90)">90p</button>
+        <button class="tbtn" onclick="cdPreset(60)">60p</button>
+        <button class="tbtn" onclick="cdPreset(45)">45p</button>
+        <button class="tbtn" onclick="cdPreset(25)">25p</button>
+        <button class="tbtn" onclick="cdPreset(20)">20p</button>
+        <button class="tbtn" onclick="cdPreset(10)">10p</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- NHẮC GIỜ THEO BLOCK LỊCH -->
+  <div class="block-remind">
+    <h3>Nhắc giờ theo block lịch hôm nay</h3>
+    <div id="remind-list" class="remind-list"></div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 5: NHẠC THƯ GIÃN
+════════════════════════════════════════ -->
+<div id="view-music" class="view">
+  <div class="music-wrap">
+
+    <div class="add-form">
+      <div class="music-header">Thêm playlist / video YouTube</div>
+      <div class="mood-tags" id="mood-tags">
+        <span class="mood-tag active" onclick="selectMood(this,'piano')">🎹 Piano</span>
+        <span class="mood-tag" onclick="selectMood(this,'lofi')">☁️ Lo-fi</span>
+        <span class="mood-tag" onclick="selectMood(this,'classical')">🎻 Classical</span>
+        <span class="mood-tag" onclick="selectMood(this,'focus')">🧠 Focus</span>
+        <span class="mood-tag" onclick="selectMood(this,'relax')">🌿 Thư giãn</span>
+        <span class="mood-tag" onclick="selectMood(this,'nature')">🌊 Nature</span>
+        <span class="mood-tag" onclick="selectMood(this,'jazz')">🎷 Jazz</span>
+      </div>
+      <input class="music-name-input" id="music-name" placeholder="Tên (VD: Piano thư giãn buổi tối)">
+      <div class="music-add">
+        <input id="music-url" placeholder="Dán link YouTube vào đây...">
+        <button class="tbtn primary" onclick="addMusic()">Thêm</button>
+      </div>
+    </div>
+
+    <div id="music-list" class="music-playlist"></div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// DATA — mỗi ngày có: date(YYYY-MM-DD), tags[], pills[], blocks[]
+// block: {time, dot, act, note, style}
+// style: '' | 'class' | 'exam'
+// ════════════════════════════════════════════════════════
+
+const COL = {
+  aptis:'#3266ad', clinic:'#1D9E75', data:'#7F77DD',
+  piano:'#EF9F27', conan:'#E24B4A', rest:'#888888', exam:'#A32D2D'
+};
+
+// Helper blocks reused across free days
+const freeDay = (aptis1, aptis2, note1='', note2='') => [
+  {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — '+aptis1,            note:note1},
+  {time:'9h15–10h45', dot:COL.aptis,  act:'APTIS — '+aptis2,            note:note2},
+  {time:'11h–12h',    dot:COL.clinic, act:'Đọc guideline Lão khoa tiếng Anh', note:'AGS Beers, NICE Frailty, UpToDate'},
+  {time:'12h–13h30',  dot:COL.rest,   act:'Nghỉ trưa',                  note:''},
+  {time:'13h30–14h30',dot:COL.aptis,  act:'APTIS — Writing 60p',        note:'Essay 180–220 từ — chấm LanguageTool (kỹ năng dễ tăng điểm)'},
+  {time:'15h–16h',    dot:COL.clinic, act:'Chuyên môn Nội-Lão khoa',    note:'Osmosis, case lâm sàng UpToDate'},
+  {time:'20h–20h45',  dot:COL.piano,  act:'Piano',                      note:'Luyện bản yêu thích'},
+  {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)',   note:'Luyện Listening tự nhiên'},
+  {time:'21h30',      dot:COL.rest,   act:'Review 10p & ngủ',           note:'1 từ vựng mới · kế hoạch ngày mai'},
+];
+
+const dutyDay = (aptisAct, aptisNote='') => [
+  {time:'7h30–9h00', dot:COL.aptis, act:'APTIS — '+aptisAct, note:aptisNote},
+  {time:'9h–12h',    dot:COL.rest,  act:'Nghỉ ngơi, chuẩn bị trực',    note:'Ăn đủ, ngủ ngắn nếu được'},
+  {time:'Chiều–sáng',dot:COL.data,  act:'Ca trực — Thu thập số liệu',  note:'Không học thêm. Podcast Anh thụ động nếu rảnh'},
+];
+
+const recoveryDay = () => [
+  {time:'Sáng',    dot:COL.rest,  act:'Ngủ bù — không đặt báo thức',  note:'Phục hồi sau trực'},
+  {time:'Chiều',   dot:COL.rest,  act:'Nghỉ ngơi tự do',              note:''},
+  {time:'16h–16h20',dot:COL.piano,act:'Piano 20p nhẹ nhàng',          note:'Thư giãn não, không tập bài khó'},
+  {time:'20h–21h', dot:COL.conan, act:'Conan 2–3 tập (phụ đề Anh)',   note:'Phần thưởng sau trực'},
+  {time:'21h',     dot:COL.rest,  act:'Ngủ sớm',                      note:''},
+];
+
+// class day: sáng APTIS + chiều học BV
+const classDay = (aptisAct, aptisNote, lessons, loc) => [
+  {time:'7h30–9h00', dot:COL.aptis,  act:'APTIS — '+aptisAct, note:aptisNote},
+  {time:'11h–12h',   dot:COL.clinic, act:'Đọc trước bài học hôm nay', note:'Xem DocTruoc, ôn guideline tiếng Anh'},
+  {time:'12h–13h15', dot:COL.rest,   act:'Ăn trưa, di chuyển đến '+loc, note:'Kiểm tra địa điểm!'},
+  ...lessons.map(l=>({time:l.time, dot:COL.clinic, act:l.act, note:l.gv, style:'class'})),
+  {time:'16h–17h',   dot:COL.clinic, act:'Ôn lại bài, tóm tắt 5 câu tiếng Anh', note:'Học kép chuyên môn + Writing APTIS'},
+  {time:'20h–20h45', dot:COL.piano,  act:'Piano',  note:''},
+  {time:'21h–21h25', dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  {time:'21h30',     dot:COL.rest,   act:'Review 10p & ngủ', note:''},
+];
+
+const examDay = (label, loc, gv, aptisNote) => [
+  {time:'7h30–9h00', dot:COL.aptis, act: aptisNote, note:''},
+  {time:'11h–12h',   dot:COL.exam,  act:'Xem lại nhanh tóm tắt & thuật ngữ', note:'Ăn sáng đầy đủ, không học thêm'},
+  {time:'13h30',     dot:COL.exam,  act:label+' — '+loc, note:gv, style:'exam'},
+  {time:'Tối',       dot:COL.piano, act:'Piano — thư giãn sau thi', note:''},
+  {time:'Tối',       dot:COL.conan, act:'Conan (phụ đề Anh)', note:''},
+];
+
+// ── ALL DAYS ─────────────────────────────────────────────────────────
+const DAYS = [
+
+  // ══ TUẦN TRỰC (17–23/03) ══
+  {date:'2026-03-17', label:'Thứ 3 · 17/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'Listen+Read+Write'},{c:COL.clinic,l:'Chuyên môn 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Reading 90p','Podcast y khoa tiếng Anh','British Council APTIS Reading practice')},
+
+  {date:'2026-03-18', label:'Thứ 4 · 18/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'APTIS 3.5h'},{c:COL.clinic,l:'Chuyên môn 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Writing 90p','Listening 90p','Essay C1 — chấm LanguageTool sau','BBC Health, NEJM podcast')},
+
+  {date:'2026-03-19', label:'Thứ 5 · 19/03', tags:['dtag-duty'], tagLabels:['Trực đêm'],
+   pills:[{c:COL.aptis,l:'Reading sáng 90p'},{c:COL.data,l:'Số liệu (đêm)'}],
+   blocks: dutyDay('Reading 90p','British Council APTIS Reading — trước khi vào trực')},
+
+  {date:'2026-03-20', label:'Thứ 6 · 20/03', tags:['dtag-recovery'], tagLabels:['Phục hồi sau trực'],
+   pills:[{c:COL.rest,l:'Nghỉ ngơi chính'},{c:COL.piano,l:'Piano nhẹ 20p'},{c:COL.conan,l:'Conan 2–3 tập'}],
+   blocks: recoveryDay()},
+
+  {date:'2026-03-21', label:'Thứ 7 · 21/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'APTIS 3.5h'},{c:COL.clinic,l:'Chuyên môn 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Reading 90p','British Council APTIS practice','APTIS Reading timed practice')},
+
+  {date:'2026-03-22', label:'Chủ nhật · 22/03', tags:['dtag-free'], tagLabels:['Nghỉ & nạp'],
+   pills:[{c:COL.clinic,l:'Chuyên môn 1.5h'},{c:COL.aptis,l:'APTIS 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 2 tập'}],
+   blocks:[
+    {time:'Sáng tự do', dot:COL.rest,   act:'Không xếp lịch sáng', note:'Ngủ tự nhiên'},
+    {time:'10h–11h30',  dot:COL.clinic, act:'Chuyên môn Lão khoa — tự chọn chủ đề', note:'Osmosis, TED-Med, video bài giảng'},
+    {time:'14h–15h',    dot:COL.aptis,  act:'APTIS — Listening thư giãn 60p', note:'TED Talk y khoa, không áp lực'},
+    {time:'16h–16h45',  dot:COL.piano,  act:'Piano tự do', note:'Chơi bản yêu thích'},
+    {time:'20h–21h',    dot:COL.conan,  act:'Conan 2 tập (phụ đề Anh)', note:''},
+    {time:'21h–21h15',  dot:COL.rest,   act:'Lập kế hoạch tuần tới', note:'Google Calendar · Điều chỉnh nếu cần'},
+  ]},
+
+  // ══ TUẦN 2 TRỰC (23–29/03) ══
+  {date:'2026-03-23', label:'Thứ 2 · 23/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'APTIS 3.5h'},{c:COL.clinic,l:'Chuyên môn 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Reading 90p','Listening 90p','APTIS Reading — đọc bài dài + câu hỏi','Podcast y khoa tiếng Anh')},
+
+  {date:'2026-03-24', label:'Thứ 3 · 24/03', tags:['dtag-duty'], tagLabels:['Trực đêm'],
+   pills:[{c:COL.aptis,l:'Writing sáng 90p'},{c:COL.data,l:'Số liệu (đêm)'}],
+   blocks: dutyDay('Writing 90p','Viết essay 180 từ — LanguageTool chấm sau trực')},
+
+  {date:'2026-03-25', label:'Thứ 4 · 25/03', tags:['dtag-recovery'], tagLabels:['Phục hồi sau trực'],
+   pills:[{c:COL.rest,l:'Nghỉ ngơi chính'},{c:COL.piano,l:'Piano nhẹ 20p'},{c:COL.conan,l:'Conan 2–3 tập'}],
+   blocks: recoveryDay()},
+
+  {date:'2026-03-26', label:'Thứ 5 · 26/03', tags:['dtag-free'], tagLabels:['Tự do — Mock test'],
+   pills:[{c:COL.aptis,l:'Mock test 3h'},{c:COL.clinic,l:'Phân tích 1h'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–10h30', dot:COL.aptis,  act:'APTIS — Mock test đầy đủ 4 kỹ năng', note:'British Council practice test — đúng thời gian thực'},
+    {time:'10h30–11h30',dot:COL.aptis,  act:'Phân tích kết quả mock test', note:'Xác định kỹ năng yếu nhất → điều chỉnh lịch APTIS'},
+    {time:'12h–13h30',  dot:COL.rest,   act:'Nghỉ trưa', note:''},
+    {time:'13h30–14h30',dot:COL.aptis,  act:'APTIS — Luyện Reading/Listening/Writing (kỹ năng yếu nhất từ mock)', note:'Dựa vào kết quả mock test sáng — KHÔNG luyện Speaking giai đoạn này'},
+    {time:'15h–16h',    dot:COL.clinic, act:'Chuyên môn Lão khoa', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Review 10p & ngủ', note:''},
+  ]},
+
+  {date:'2026-03-27', label:'Thứ 6 · 27/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'APTIS 3h'},{c:COL.clinic,l:'Đọc trước bài 1+2'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Reading 90p (tập trung điểm yếu từ mock test)', note:'APTIS Reading practice'},
+    {time:'9h15–10h45', dot:COL.aptis,  act:'APTIS — Writing 90p', note:'Essay C1 chủ đề y tế'},
+    {time:'11h–12h',    dot:COL.clinic, act:'ĐỌC TRƯỚC Bài 1+2: THA & Mạch vành', note:'Guideline tiếng Anh — chuẩn bị cho 30/03'},
+    {time:'12h–13h30',  dot:COL.rest,   act:'Nghỉ trưa', note:''},
+    {time:'13h30–14h30',dot:COL.aptis,  act:'APTIS — Writing 60p', note:''},
+    {time:'15h–16h',    dot:COL.clinic, act:'Chuyên môn Lão khoa', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Review 10p & ngủ', note:''},
+  ]},
+
+  {date:'2026-03-28', label:'Thứ 7 · 28/03', tags:['dtag-free'], tagLabels:['Tự do'],
+   pills:[{c:COL.aptis,l:'APTIS 2.5h'},{c:COL.clinic,l:'Đọc trước bài 3+4'},{c:COL.piano,l:'Piano 1h'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Reading 90p', note:'APTIS Reading timed — đọc bài dài, câu hỏi chi tiết'},
+    {time:'9h15–10h15', dot:COL.aptis,  act:'APTIS — Listening 60p', note:'BBC Health, TED-Med'},
+    {time:'11h–12h',    dot:COL.clinic, act:'ĐỌC TRƯỚC Bài 3+4: COPD & Viêm phổi', note:'Đọc DocTruoc_31_03 tối nay'},
+    {time:'12h–13h30',  dot:COL.rest,   act:'Nghỉ trưa', note:''},
+    {time:'14h–15h',    dot:COL.clinic, act:'Chuyên môn Lão khoa', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano — buổi dài cuối tuần', note:'Chơi tự do, không áp lực'},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Chạy prompt đọc trước bài 3+4', note:'DocTruoc_31_03 — tối nay 20p'},
+  ]},
+
+  {date:'2026-03-29', label:'Chủ nhật · 29/03', tags:['dtag-free'], tagLabels:['Nghỉ & nạp'],
+   pills:[{c:COL.aptis,l:'APTIS 1h'},{c:COL.clinic,l:'Đọc trước bài 5+6'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 2 tập'}],
+   blocks:[
+    {time:'Sáng tự do', dot:COL.rest,   act:'Không xếp lịch sáng', note:''},
+    {time:'10h–11h',    dot:COL.aptis,  act:'APTIS — Writing 60p nhẹ', note:''},
+    {time:'14h–15h',    dot:COL.clinic, act:'ĐỌC TRƯỚC Bài 5+6: Sa sút trí tuệ & Bệnh thận mạn', note:'Tạo DocTruoc_01_04'},
+    {time:'16h–16h45',  dot:COL.piano,  act:'Piano tự do', note:''},
+    {time:'20h–21h',    dot:COL.conan,  act:'Conan 2 tập (phụ đề Anh)', note:''},
+    {time:'21h',        dot:COL.rest,   act:'Lập kế hoạch tuần học đầu tiên', note:''},
+  ]},
+
+  // ══ TUẦN HỌC 1 (30/03 – 05/04) ══
+  {date:'2026-03-30', label:'Thứ 2 · 30/03', tags:['dtag-online','dtag-class'], tagLabels:['Online','Học BV'],
+   pills:[{c:COL.aptis,l:'Mock test sáng'},{c:COL.clinic,l:'BÀI 1+2 (Online)'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–10h30', dot:COL.aptis,  act:'APTIS — Mock test đầy đủ 4 kỹ năng', note:'Ngày ONLINE: không cần di chuyển — cơ hội vàng làm mock test'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Đọc DocTruoc_31_03 — COPD + Viêm phổi (chuẩn bị ngày mai)', note:''},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Nghỉ trưa', note:''},
+    {time:'13h30–14h45',dot:COL.clinic, act:'Bài 1: Tăng huyết áp ở NCT — PGS.TS. Nguyễn Văn Trí', note:'ONLINE', style:'class'},
+    {time:'15h00–15h30',dot:COL.clinic, act:'Bài 2: Hội chứng mạch vành mạn — GS.TS. Võ Thành Nhân', note:'ONLINE', style:'class'},
+    {time:'16h–17h',    dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 1&2', note:'Chạy 4 prompts Cowork'},
+    {time:'Tối',        dot:COL.clinic, act:'Chạy prompt đọc trước bài 5+6', note:'DocTruoc_01_04 — Sa sút & Bệnh thận mạn'},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-03-31', label:'Thứ 3 · 31/03', tags:['dtag-class'], tagLabels:['Học BV — HT Lầu 5'],
+   pills:[{c:COL.aptis,l:'APTIS sáng 90p'},{c:COL.clinic,l:'BÀI 3+4'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: classDay('Reading 90p','APTIS Reading practice — bài y khoa tiếng Anh',[
+    {time:'13h30–14h45',act:'Bài 3: COPD ở NCT',gv:'PGS.TS. Lê Thị Kim Nhung'},
+    {time:'15h00–15h30',act:'Bài 4: Viêm phổi ở NCT',gv:'PGS.TS. Lê Thị Kim Nhung'},
+   ],'HT Lầu 5')},
+
+  {date:'2026-04-01', label:'Thứ 4 · 01/04', tags:['dtag-special'], tagLabels:['Học BV — GĐ 5 ⚠'],
+   pills:[{c:COL.aptis,l:'APTIS sáng 90p'},{c:COL.clinic,l:'BÀI 5+6 GĐ5'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Listening 90p', note:'Podcast y khoa tiếng Anh'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Đọc DocTruoc_02_04 — Huyết khối + ĐTĐ', note:''},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Ăn trưa, di chuyển đến GĐ 5 BVTN', note:'KHÁC địa điểm thường!'},
+    {time:'13h30–14h45',dot:COL.clinic, act:'Bài 5: Sa sút trí tuệ ở NCT', note:'PGS.TS. Trần Công Thắng — GĐ 5 BVTN', style:'class'},
+    {time:'15h00–15h30',dot:COL.clinic, act:'Bài 6: Bệnh thận mạn ở NCT', note:'PGS.TS. Nguyễn Bách — GĐ 5 BVTN', style:'class'},
+    {time:'16h–17h',    dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 5&6', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Review 10p & ngủ', note:''},
+  ]},
+
+  {date:'2026-04-02', label:'Thứ 5 · 02/04', tags:['dtag-class'], tagLabels:['Học BV — HT Lầu 5'],
+   pills:[{c:COL.aptis,l:'APTIS sáng 90p'},{c:COL.clinic,l:'BÀI 7+8'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: classDay('Writing 90p','Essay C1 — LanguageTool chấm sau',[
+    {time:'13h30–14h45',act:'Bài 7: Huyết khối TM sâu chi dưới ở NCT',gv:'PGS.TS. Nguyễn Văn Tân'},
+    {time:'15h00–15h30',act:'Bài 8: Đái tháo đường ở NCT',gv:'PGS.TS. Trần Quang Nam'},
+   ],'HT Lầu 5')},
+
+  {date:'2026-04-03', label:'Thứ 6 · 03/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn'],
+   pills:[{c:COL.aptis,l:'APTIS 3h'},{c:COL.clinic,l:'Ôn bài 1+2'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Reading 90p','Podcast y khoa tiếng Anh','APTIS Reading practice')},
+
+  {date:'2026-04-04', label:'Thứ 7 · 04/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn'],
+   pills:[{c:COL.aptis,l:'APTIS 2h'},{c:COL.clinic,l:'Ôn bài 3+4'},{c:COL.piano,l:'Piano 1h'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Writing 90p', note:'Essay C1 — LanguageTool chấm'},
+    {time:'9h15–10h15', dot:COL.aptis,  act:'APTIS — Listening 60p', note:'British Council Listening practice'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Ôn Bài 3+4: COPD & Viêm phổi', note:''},
+    {time:'14h–15h',    dot:COL.clinic, act:'Luyện MCQ Bài 3+4', note:'Kiểm tra flashcard'},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano — buổi dài cuối tuần', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Review tuần & lập kế hoạch tuần tới', note:''},
+  ]},
+
+  {date:'2026-04-05', label:'Chủ nhật · 05/04', tags:['dtag-free'], tagLabels:['Nghỉ & nạp'],
+   pills:[{c:COL.aptis,l:'APTIS 1h'},{c:COL.clinic,l:'Ôn bài 5+6'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 2 tập'}],
+   blocks:[
+    {time:'Sáng tự do', dot:COL.rest,   act:'Không xếp lịch sáng', note:''},
+    {time:'10h–11h',    dot:COL.aptis,  act:'APTIS — Writing 60p nhẹ', note:''},
+    {time:'14h–15h',    dot:COL.clinic, act:'Ôn Bài 5+6: Sa sút trí tuệ & Bệnh thận mạn', note:''},
+    {time:'16h–16h45',  dot:COL.piano,  act:'Piano tự do', note:''},
+    {time:'20h–21h',    dot:COL.conan,  act:'Conan 2 tập (phụ đề Anh)', note:''},
+    {time:'21h',        dot:COL.rest,   act:'Lập kế hoạch tuần tới', note:''},
+  ]},
+
+  // ══ TUẦN ÔN GIỮA KỲ (06/04–12/04) ══
+  {date:'2026-04-06', label:'Thứ 2 · 06/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn'],
+   pills:[{c:COL.aptis,l:'APTIS 2h'},{c:COL.clinic,l:'Ôn bài 7+8'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Writing 60p','Podcast NEJM, BBC Health','Essay C1 — chấm sau')},
+
+  {date:'2026-04-07', label:'Thứ 3 · 07/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn tổng hợp'],
+   pills:[{c:COL.aptis,l:'APTIS 1.5h'},{c:COL.clinic,l:'Ôn tổng hợp 8 bài'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Reading 90p', note:'APTIS Reading timed practice'},
+    {time:'9h15–12h',   dot:COL.clinic, act:'Ôn tổng hợp 8 bài — Chạy prompt Cowork', note:'Tạo LaoKhoa_TomTat_8Bai.docx + 80 MCQ'},
+    {time:'12h–13h30',  dot:COL.rest,   act:'Nghỉ trưa', note:''},
+    {time:'13h30–15h',  dot:COL.clinic, act:'Tạo đề tự luyện tự luận', note:'Prompt luyện câu hỏi tự luận'},
+    {time:'15h–16h',    dot:COL.clinic, act:'Luyện đề', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-08', label:'Thứ 4 · 08/04', tags:['dtag-free'], tagLabels:['Tự do — Luyện đề'],
+   pills:[{c:COL.aptis,l:'APTIS 1.5h'},{c:COL.clinic,l:'Luyện đề'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Writing 90p','British Council Listening','Essay C1 tự luận — sửa lỗi')},
+
+  {date:'2026-04-09', label:'Thứ 5 · 09/04', tags:['dtag-special'], tagLabels:['Học BV — GĐ 9C ⚠'],
+   pills:[{c:COL.aptis,l:'APTIS sáng 90p'},{c:COL.clinic,l:'BÀI 9 GĐ 9C'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Reading 90p + Mock test Reading', note:'Tập trung Reading — kỹ năng dễ lấy điểm nhất'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Đọc trước Bài 9: Đánh giá tiền phẫu', note:''},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Ăn trưa, di chuyển đến GĐ 9C', note:'KHÁC địa điểm thường!'},
+    {time:'13h30',      dot:COL.clinic, act:'Bài 9: Đánh giá tiền phẫu ở NCT', note:'TS. Thân Hà Ngọc Thể — GĐ 9C', style:'class'},
+    {time:'15h30–16h30',dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 9', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-10', label:'Thứ 6 · 10/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn'],
+   pills:[{c:COL.aptis,l:'APTIS 2h'},{c:COL.clinic,l:'Ôn bài 1–4'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: freeDay('Listening 90p','Writing 90p','British Council Listening practice','Essay C1 + tự luận bài 1–4')},
+
+  {date:'2026-04-11', label:'Thứ 7 · 11/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn'],
+   pills:[{c:COL.aptis,l:'APTIS 2h'},{c:COL.clinic,l:'Ôn bài 5–9'},{c:COL.piano,l:'Piano 1h'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Listening 90p', note:'Tập trung Listening — kỹ năng dễ lấy điểm'},
+    {time:'9h15–10h15', dot:COL.aptis,  act:'APTIS — Writing 60p', note:''},
+    {time:'11h–12h',    dot:COL.clinic, act:'Ôn Bài 5–9: luyện câu hỏi tự luận', note:''},
+    {time:'14h–15h30',  dot:COL.clinic, act:'Luyện câu hỏi tự luận tổng hợp', note:'Prompt tự luận'},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano — buổi dài cuối tuần', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-12', label:'Chủ nhật · 12/04', tags:['dtag-free'], tagLabels:['Nghỉ & APTIS mock'],
+   pills:[{c:COL.aptis,l:'Mock test 1 kỹ năng'},{c:COL.clinic,l:'Xem lại chỗ yếu'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 2 tập'}],
+   blocks:[
+    {time:'Sáng tự do', dot:COL.rest,   act:'Không xếp lịch sáng', note:''},
+    {time:'10h–11h',    dot:COL.aptis,  act:'APTIS — Mock test Reading + Listening (60p mỗi kỹ năng)', note:'Đánh giá tiến độ 2 kỹ năng chính'},
+    {time:'14h–15h',    dot:COL.clinic, act:'Xem lại điểm yếu còn lại', note:''},
+    {time:'16h–16h45',  dot:COL.piano,  act:'Piano tự do', note:''},
+    {time:'20h–21h',    dot:COL.conan,  act:'Conan 2 tập (phụ đề Anh)', note:''},
+  ]},
+
+  // ══ TUẦN TRƯỚC GIỮA KỲ (13–15/04) ══
+  {date:'2026-04-13', label:'Thứ 2 · 13/04', tags:['dtag-free'], tagLabels:['Tự do — Ôn nhẹ'],
+   pills:[{c:COL.aptis,l:'APTIS 1.5h'},{c:COL.clinic,l:'Ôn tổng hợp nhẹ'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Listening 90p', note:'British Council practice'},
+    {time:'9h15–10h15', dot:COL.aptis,  act:'APTIS — Writing 60p', note:'Ôn nhẹ trước giữa kỳ — không áp lực'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Ôn tổng hợp nhẹ 8 bài', note:'Xem flashcard, không học mới'},
+    {time:'12h–',       dot:COL.rest,   act:'Nghỉ ngơi — ngủ sớm', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-14', label:'Thứ 3 · 14/04', tags:['dtag-free'], tagLabels:['Chuẩn bị tâm lý'],
+   pills:[{c:COL.clinic,l:'Xem lại thuật ngữ'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'Sáng',       dot:COL.clinic, act:'Xem lại thuật ngữ & bảng tóm tắt', note:'Không học thêm bài mới'},
+    {time:'Chiều',      dot:COL.rest,   act:'Nghỉ ngơi, chuẩn bị tâm lý', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:'Thư giãn trước thi'},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Ngủ sớm — không thức khuya', note:''},
+  ]},
+
+  {date:'2026-04-15', label:'Thứ 4 · 15/04', tags:['dtag-free'], tagLabels:['Nghỉ hoàn toàn'],
+   pills:[{c:COL.rest,l:'Nghỉ ngơi'},{c:COL.piano,l:'Piano 20p'},{c:COL.conan,l:'Conan 1 tập'}],
+   blocks:[
+    {time:'Cả ngày',    dot:COL.rest,   act:'Nghỉ hoàn toàn — không học', note:'Ngủ đủ giấc, ăn uống tốt'},
+    {time:'Chiều nhẹ',  dot:COL.piano,  act:'Piano 20p — nhẹ nhàng', note:'Chỉ chơi bản yêu thích'},
+    {time:'Tối',        dot:COL.conan,  act:'Conan 1 tập', note:'Ngủ sớm trước 22h'},
+  ]},
+
+  // ══ THI GIỮA KỲ (16/04) ══
+  {date:'2026-04-16', label:'Thứ 5 · 16/04', tags:['dtag-exam'], tagLabels:['THI GIỮA KỲ'],
+   pills:[{c:COL.exam,l:'Thi tự luận GĐ 6A'},{c:COL.piano,l:'Piano sau thi'},{c:COL.conan,l:'Conan sau thi'}],
+   blocks: examDay('Kiểm tra giữa kỳ — Tự luận','GĐ 6A','BSCK1. Nguyễn Minh Đức · ThS. Phạm Ngọc Thùy Trang','Ôn nhẹ — Xem nhanh tóm tắt & thuật ngữ (KHÔNG học APTIS hôm nay)')},
+
+  // ══ SAU GIỮA KỲ — TUẦN NƯỚC RÚT APTIS (20–24/04) ══
+  {date:'2026-04-20', label:'Thứ 2 · 20/04', tags:['dtag-class'], tagLabels:['Học BV — HT Lầu 5'],
+   pills:[{c:COL.aptis,l:'Speaking bắt đầu!'},{c:COL.clinic,l:'BÀI 10+11'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks: classDay('Speaking 90p — BẮT ĐẦU SPEAKING!','Tuần 1 Speaking — ELSA Speak + tự record 2p',[
+    {time:'13h30–14h45',act:'Bài 10: Rối loạn lipid máu ở NCT',gv:'GS.TS. Nguyễn Đức Công'},
+    {time:'15h00–15h30',act:'Bài 11: Thoái hóa khớp ở NCT',gv:'PGS.TS. Cao Thanh Ngọc'},
+   ],'HT Lầu 5')},
+
+  {date:'2026-04-21', label:'Thứ 3 · 21/04', tags:['dtag-special'], tagLabels:['Học BV — GĐ 3C ⚠'],
+   pills:[{c:COL.aptis,l:'Mock test tổng'},{c:COL.clinic,l:'BÀI 12+13 GĐ3C'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–10h30', dot:COL.aptis,  act:'APTIS — Mock test tổng 4 kỹ năng', note:'APTIS thi cuối tháng này!'},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Ăn trưa, di chuyển đến GĐ 3C', note:'KHÁC địa điểm!'},
+    {time:'13h30–14h45',dot:COL.clinic, act:'Bài 12: Viêm loét dạ dày tá tràng ở NCT', note:'PGS.TS. Võ Duy Thông — GĐ 3C', style:'class'},
+    {time:'15h00–15h30',dot:COL.clinic, act:'Bài 13: Chăm sóc răng miệng ở NCT', note:'PGS.TS. Ngô T. Quỳnh Lan — GĐ 3C', style:'class'},
+    {time:'16h–17h',    dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 12&13', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-22', label:'Thứ 4 · 22/04', tags:['dtag-special'], tagLabels:['Học BV — GĐ 3C ⚠'],
+   pills:[{c:COL.aptis,l:'Speaking lần cuối'},{c:COL.clinic,l:'BÀI 14+15 GĐ3C'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Speaking 90p (tuần 2 Speaking)', note:'Record + tự chấm — ELSA Speak + mô phỏng APTIS Speaking format'},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Ăn trưa, di chuyển đến GĐ 3C', note:''},
+    {time:'13h30–14h45',dot:COL.clinic, act:'Bài 14: Ngứa da ở NCT', note:'PGS.TS. Nguyễn T. Hồng Chuyên — GĐ 3C', style:'class'},
+    {time:'15h00–15h30',dot:COL.clinic, act:'Bài 15: Trầm cảm ở NCT', note:'TS. Ngô Tích Linh · ThS. Phạm Thị Minh Châu — GĐ 3C', style:'class'},
+    {time:'16h–17h',    dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 14&15', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-04-23', label:'Thứ 5 · 23/04', tags:['dtag-special'], tagLabels:['Học BV — GĐ 3C ⚠'],
+   pills:[{c:COL.rest,l:'Giữ sức APTIS'},{c:COL.clinic,l:'BÀI 16+17 GĐ3C'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'Sáng',       dot:COL.rest,   act:'Nghỉ ngơi / ôn nhẹ — APTIS thi cuối tháng, giữ sức!', note:'Không thi thêm bài mới'},
+    {time:'12h–13h15',  dot:COL.rest,   act:'Ăn trưa, di chuyển đến GĐ 3C', note:''},
+    {time:'13h30–14h45',dot:COL.clinic, act:'Bài 16: Run ở NCT', note:'TS. Trần Ngọc Tài — GĐ 3C', style:'class'},
+    {time:'15h00–15h30',dot:COL.clinic, act:'Bài 17: Đột quỵ ở NCT (dời từ 27/4)', note:'TS. Nguyễn Bá Thắng — GĐ 3C', style:'class'},
+    {time:'16h–17h',    dot:COL.clinic, act:'Ôn sau học: Tóm tắt + MCQ + Flashcard bài 16&17', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+  ]},
+
+  // ══ THI APTIS (cuối tháng 4) ══
+  {date:'2026-04-27', label:'Thứ 2 · 27/04', tags:['dtag-free'], tagLabels:['Ôn cuối môn'],
+   pills:[{c:COL.aptis,l:'APTIS ôn nhẹ'},{c:COL.clinic,l:'Ôn tổng hợp 17 bài'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–8h30',  dot:COL.aptis,  act:'APTIS — Ôn nhẹ Reading + Listening 60p', note:'Còn 2 ngày đến thi 29/04 — ôn nhẹ, không áp lực'},
+    {time:'9h–12h',     dot:COL.clinic, act:'Ôn tổng hợp 17 bài — Chạy prompt tổng hợp cuối môn', note:'Tạo LaoKhoa_TomTat_ToanBo.docx + 170 MCQ'},
+    {time:'Chiều',      dot:COL.clinic, act:'Tạo bộ MCQ 170 câu', note:''},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  // ══ NGHỈ LỄ 30/4–1/5 ══
+  // ══ CHUẨN BỊ THI APTIS (28–29/04) ══
+  {date:'2026-04-28', label:'Thứ 3 · 28/04', tags:['dtag-free'], tagLabels:['Ôn cuối APTIS'],
+   pills:[{c:COL.aptis,l:'Ôn nhẹ APTIS'},{c:COL.clinic,l:'Ôn cuối môn'},{c:COL.piano,l:'Piano 45p'},{c:COL.conan,l:'Conan 25p'}],
+   blocks:[
+    {time:'7h30–9h00',  dot:COL.aptis,  act:'APTIS — Ôn Reading 90p (lần cuối)', note:'Xem lại dạng câu hỏi, không làm đề dài — còn 1 ngày!'},
+    {time:'9h15–10h15', dot:COL.aptis,  act:'APTIS — Nghe lại bản record Speaking yêu thích', note:'Tự chỉnh phát âm & fluency lần cuối'},
+    {time:'11h–12h',    dot:COL.clinic, act:'Ôn cuối môn nhẹ', note:'Chỉ xem flashcard, không học mới'},
+    {time:'12h–14h',    dot:COL.rest,   act:'Nghỉ trưa dài — ngủ đủ', note:'Thi tối 29/04 → cần tích lũy năng lượng'},
+    {time:'14h–15h',    dot:COL.aptis,  act:'APTIS — Listening 60p nhẹ', note:'Nghe 1–2 bài, không làm bài tập — giữ tai'},
+    {time:'20h–20h45',  dot:COL.piano,  act:'Piano — thư giãn', note:'Không tập bài khó'},
+    {time:'21h–21h25',  dot:COL.conan,  act:'Conan 1 tập (phụ đề Anh)', note:''},
+    {time:'21h30',      dot:COL.rest,   act:'Ngủ sớm — không thức khuya', note:'Ngày mai thi 19h00'},
+  ]},
+
+  {date:'2026-04-29', label:'Thứ 4 · 29/04', tags:['dtag-exam'], tagLabels:['THI APTIS C1 — 19h00'],
+   pills:[{c:COL.exam,l:'Thi APTIS 19h00'},{c:COL.rest,l:'Nghỉ ngơi sáng'},{c:COL.piano,l:'Piano nhẹ'}],
+   blocks:[
+    {time:'Sáng',       dot:COL.rest,   act:'Nghỉ ngơi hoàn toàn — không học', note:'Không ôn thêm gì, não cần thư giãn trước thi'},
+    {time:'12h–13h',    dot:COL.rest,   act:'Ăn trưa đầy đủ, đúng giờ', note:'Không ăn quá no, tránh thức ăn lạ'},
+    {time:'14h–15h',    dot:COL.piano,  act:'Piano 30p — thư giãn', note:'Bản nhạc yêu thích, không tập kỹ thuật'},
+    {time:'15h30',      dot:COL.rest,   act:'Ngủ ngắn 20–30p nếu được', note:'Giúp tỉnh táo cho buổi tối'},
+    {time:'17h00',      dot:COL.exam,   act:'Chuẩn bị ra đi — kiểm tra giấy tờ, địa điểm thi', note:'Mang CCCD/Passport, xác nhận phòng thi'},
+    {time:'19h00',      dot:COL.exam,   act:'THI APTIS C1', note:'Reading · Listening · Writing · Speaking', style:'exam'},
+    {time:'Sau thi',    dot:COL.rest,   act:'Về nhà, ăn uống, nghỉ ngơi', note:'Không check kết quả ngay — cứ thư giãn!'},
+  ]},
+
+  // ══ SAU THI APTIS (30/04–01/05 nghỉ lễ) ══
+    {date:'2026-04-30', label:'Thứ 5 · 30/04', tags:['dtag-holiday'], tagLabels:['Nghỉ lễ'],
+   pills:[{c:COL.rest,l:'Nghỉ lễ'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Cả ngày', dot:COL.rest,  act:'Nghỉ lễ 30/4', note:'Ôn nhẹ flashcard nếu muốn'},
+    {time:'20h',     dot:COL.piano, act:'Piano', note:''},
+    {time:'21h',     dot:COL.conan, act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-05-01', label:'Thứ 6 · 01/05', tags:['dtag-holiday'], tagLabels:['Nghỉ lễ'],
+   pills:[{c:COL.clinic,l:'Luyện MCQ 7–12'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.rest,   act:'Nghỉ lễ 1/5', note:''},
+    {time:'Chiều',   dot:COL.clinic, act:'Luyện MCQ nhóm bài 7–12', note:''},
+    {time:'20h',     dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h',     dot:COL.conan,  act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  // ══ TUẦN THI CUỐI MÔN (02–07/05) ══
+  {date:'2026-05-02', label:'Thứ 7 · 02/05', tags:['dtag-free'], tagLabels:['Ôn cuối môn'],
+   pills:[{c:COL.clinic,l:'Luyện MCQ 13–17'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.clinic, act:'Luyện MCQ nhóm bài 13–17', note:''},
+    {time:'Chiều',   dot:COL.clinic, act:'Tạo bảng thuốc tổng hợp', note:'Prompt Cowork thuốc'},
+    {time:'20h',     dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h',     dot:COL.conan,  act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-05-03', label:'Chủ nhật · 03/05', tags:['dtag-free'], tagLabels:['Luyện đề tổng hợp'],
+   pills:[{c:COL.clinic,l:'Luyện đề tổng hợp'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.clinic, act:'Luyện đề tổng hợp 170 câu', note:'Đúng thời gian thực'},
+    {time:'Chiều',   dot:COL.clinic, act:'Sửa đề + xem lại chỗ sai', note:''},
+    {time:'20h',     dot:COL.piano,  act:'Piano — buổi dài cuối tuần', note:''},
+    {time:'21h',     dot:COL.conan,  act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-05-04', label:'Thứ 2 · 04/05', tags:['dtag-free'], tagLabels:['Nghỉ — Xem lại'],
+   pills:[{c:COL.rest,l:'Nghỉ ngơi'},{c:COL.clinic,l:'Xem lại chỗ yếu'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.rest,   act:'Nghỉ ngơi hoàn toàn', note:''},
+    {time:'Chiều',   dot:COL.clinic, act:'Xem lại những chỗ còn yếu', note:'Chỉ xem, không học mới'},
+    {time:'20h',     dot:COL.piano,  act:'Piano', note:''},
+    {time:'21h',     dot:COL.conan,  act:'Conan (phụ đề Anh)', note:''},
+  ]},
+
+  {date:'2026-05-05', label:'Thứ 3 · 05/05', tags:['dtag-free'], tagLabels:['Ôn nhẹ — ngủ sớm'],
+   pills:[{c:COL.clinic,l:'Ôn nhẹ'},{c:COL.piano,l:'Piano'},{c:COL.conan,l:'Conan'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.clinic, act:'Ôn nhẹ — xem flashcard & bảng thuốc', note:'Không học mới'},
+    {time:'Chiều',   dot:COL.rest,   act:'Nghỉ ngơi, chuẩn bị tâm lý', note:''},
+    {time:'20h',     dot:COL.piano,  act:'Piano 20p nhẹ nhàng', note:''},
+    {time:'21h',     dot:COL.rest,   act:'Ngủ sớm — không thức khuya', note:''},
+  ]},
+
+  {date:'2026-05-06', label:'Thứ 4 · 06/05', tags:['dtag-free'], tagLabels:['Nghỉ hoàn toàn'],
+   pills:[{c:COL.rest,l:'Nghỉ hoàn toàn'},{c:COL.piano,l:'Piano 20p'},{c:COL.conan,l:'Conan 1 tập'}],
+   blocks:[
+    {time:'Cả ngày', dot:COL.rest,   act:'Nghỉ hoàn toàn — không học', note:'Ngủ đủ, ăn uống tốt'},
+    {time:'Chiều',   dot:COL.piano,  act:'Piano 20p — nhẹ nhàng', note:''},
+    {time:'Tối',     dot:COL.conan,  act:'Conan 1 tập', note:'Ngủ sớm trước 22h'},
+  ]},
+
+  // ══ THI CUỐI MÔN (07/05) ══
+  {date:'2026-05-07', label:'Thứ 5 · 07/05', tags:['dtag-exam'], tagLabels:['THI CUỐI MÔN LẦN 1'],
+   pills:[{c:COL.exam,l:'Thi trắc nghiệm GĐ 6A'},{c:COL.piano,l:'Piano sau thi'},{c:COL.conan,l:'Conan sau thi'}],
+   blocks: examDay('Thi cuối môn lần 1 — Trắc nghiệm','GĐ 6A','ThS. Trịnh Thị Bích Hà · ThS. Huỳnh Khôi Nguyên · ThS. Nguyễn Quang Huy','Ôn nhanh bảng thuốc & flashcard — KHÔNG học APTIS hôm nay')},
+
+  // ══ THI LẦN 2 (28/05) ══
+  {date:'2026-05-28', label:'Thứ 5 · 28/05', tags:['dtag-exam'], tagLabels:['THI LẦN 2'],
+   pills:[{c:COL.exam,l:'Thi viết'},{c:COL.piano,l:'Piano sau thi'}],
+   blocks:[
+    {time:'Sáng',    dot:COL.exam,  act:'Ôn nhẹ — xem lại tóm tắt', note:''},
+    {time:'13h30',   dot:COL.exam,  act:'Thi lần 2 — Thi viết', note:'PGS.TS. Nguyễn Thanh Huân', style:'exam'},
+    {time:'Tối',     dot:COL.piano, act:'Piano — thư giãn sau thi', note:''},
+  ]},
+];
+
+// ── OVERVIEW DATA ────────────────────────────────────────────────────────────
+const OVERVIEW = [
+  { month:'Tháng 3 · 2026', items:[
+    {date:'Thứ 2 · 30/03', type:'online', loc:'ONLINE',
+     lessons:[{t:'13h30',n:'Bài 1: Tăng huyết áp ở NCT',gv:'PGS.TS. Nguyễn Văn Trí'},{t:'15h00',n:'Bài 2: Hội chứng mạch vành mạn',gv:'GS.TS. Võ Thành Nhân'}],
+     aptis:'Sáng: Mock test toàn bộ → xác định điểm Reading/Listening/Writing cần tập trung'},
+    {date:'Thứ 3 · 31/03', type:'class', loc:'HT Lầu 5 · BV Thống Nhất',
+     lessons:[{t:'13h30',n:'Bài 3: COPD ở NCT',gv:'PGS.TS. Lê Thị Kim Nhung'},{t:'15h00',n:'Bài 4: Viêm phổi ở NCT',gv:'PGS.TS. Lê Thị Kim Nhung'}],
+     aptis:'Sáng: APTIS Reading 90p (kỹ năng dễ lấy điểm — ưu tiên giai đoạn 1)'},
+  ]},
+  { month:'Tháng 4 · 2026', items:[
+    {date:'Thứ 4 · 01/04', type:'special', loc:'⚠ GĐ 5 – BVTN',
+     lessons:[{t:'13h30',n:'Bài 5: Sa sút trí tuệ ở NCT',gv:'PGS.TS. Trần Công Thắng'},{t:'15h00',n:'Bài 6: Bệnh thận mạn ở NCT',gv:'PGS.TS. Nguyễn Bách'}],
+     aptis:'Sáng: APTIS Listening 90p'},
+    {date:'Thứ 5 · 02/04', type:'class', loc:'HT Lầu 5 · BV Thống Nhất',
+     lessons:[{t:'13h30',n:'Bài 7: Huyết khối TM sâu chi dưới ở NCT',gv:'PGS.TS. Nguyễn Văn Tân'},{t:'15h00',n:'Bài 8: Đái tháo đường ở NCT',gv:'PGS.TS. Trần Quang Nam'}],
+     aptis:'Sáng: APTIS Writing 90p (kỹ năng dễ lấy điểm — ưu tiên giai đoạn 1)'},
+    {date:'Thứ 5 · 09/04', type:'special', loc:'⚠ GĐ 9C',
+     lessons:[{t:'13h30',n:'Bài 9: Đánh giá tiền phẫu ở NCT',gv:'TS. Thân Hà Ngọc Thể'}],
+     aptis:'Sáng: APTIS Reading 90p + Mock test Reading'},
+    {date:'Thứ 5 · 16/04', type:'exam', loc:'GĐ 6A',
+     lessons:[{t:'13h30',n:'KIỂM TRA GIỮA KỲ — Tự luận',gv:'BSCK1. Nguyễn Minh Đức · ThS. Phạm Ngọc Thùy Trang'}],
+     aptis:'Sáng: Ôn thi giữa kỳ — KHÔNG xếp APTIS'},
+    {date:'Thứ 2 · 20/04', type:'class', loc:'HT Lầu 5 · BV Thống Nhất',
+     lessons:[{t:'13h30',n:'Bài 10: Rối loạn lipid máu ở NCT',gv:'GS.TS. Nguyễn Đức Công'},{t:'15h00',n:'Bài 11: Thoái hóa khớp ở NCT',gv:'PGS.TS. Cao Thanh Ngọc'}],
+     aptis:'Sáng: APTIS Speaking 90p — BẮT ĐẦU SPEAKING (tuần nước rút)'},
+    {date:'Thứ 3 · 21/04', type:'special', loc:'⚠ GĐ 3C',
+     lessons:[{t:'13h30',n:'Bài 12: Viêm loét dạ dày tá tràng ở NCT',gv:'PGS.TS. Võ Duy Thông'},{t:'15h00',n:'Bài 13: Chăm sóc răng miệng ở NCT',gv:'PGS.TS. Ngô T. Quỳnh Lan'}],
+     aptis:'Sáng: APTIS Mock test tổng 4 kỹ năng — còn 8 ngày đến thi 29/04!'},
+    {date:'Thứ 4 · 22/04', type:'special', loc:'⚠ GĐ 3C',
+     lessons:[{t:'13h30',n:'Bài 14: Ngứa da ở NCT',gv:'PGS.TS. Nguyễn T. Hồng Chuyên'},{t:'15h00',n:'Bài 15: Trầm cảm ở NCT',gv:'TS. Ngô Tích Linh · ThS. Phạm Thị Minh Châu'}],
+     aptis:'Sáng: APTIS Speaking 90p — còn 7 ngày đến thi 29/04 19h00'},
+    {date:'Thứ 5 · 23/04', type:'special', loc:'⚠ GĐ 3C',
+     lessons:[{t:'13h30',n:'Bài 16: Run ở NCT',gv:'TS. Trần Ngọc Tài'},{t:'15h00',n:'Bài 17: Đột quỵ ở NCT (dời từ 27/4)',gv:'TS. Nguyễn Bá Thắng'}],
+     aptis:'Sáng: Nghỉ ngơi / ôn nhẹ — APTIS thi 29/04 19h00, chỉ còn 6 ngày!'},
+  ]},
+  { month:'Tháng 5 · 2026', items:[
+    {date:'Thứ 5 · 07/05', type:'exam', loc:'GĐ 6A',
+     lessons:[{t:'13h30',n:'THI CUỐI MÔN LẦN 1 — Trắc nghiệm',gv:'ThS. Trịnh Thị Bích Hà · ThS. Huỳnh Khôi Nguyên · ThS. Nguyễn Quang Huy'}],
+     aptis:'Sáng: Ôn thi cuối môn — KHÔNG xếp APTIS'},
+    {date:'Thứ 5 · 28/05', type:'exam', loc:'TBD',
+     lessons:[{t:'TBD',n:'THI LẦN 2 — Thi viết',gv:'PGS.TS. Nguyễn Thanh Huân'}],
+     aptis:null},
+  ]},
+];
+
+const TYPE_CFG = {
+  online:  {bg:'#e8f8f1',border:'#1D9E75',label:'Online',tc:'#0F6E56'},
+  class:   {bg:'#EEF5FF',border:'#378ADD',label:'HT BV Thống Nhất',tc:'#185FA5'},
+  special: {bg:'#FFF8EE',border:'#EF9F27',label:'Địa điểm khác!',tc:'#854F0B'},
+  exam:    {bg:'#FFF0F0',border:'#E24B4A',label:'THI',tc:'#A32D2D'},
+};
+const APTIS_CFG = {
+  online: {bg:'#e8f8f1',border:'#1D9E75',tc:'#085041'},
+  class:  {bg:'#E6F1FB',border:'#378ADD',tc:'#0C447C'},
+  special:{bg:'#FFF8EE',border:'#EF9F27',tc:'#633806'},
+  exam:   {bg:'#FCEBEB',border:'#E24B4A',tc:'#791F1F'},
+};
+
+// ── RENDER OVERVIEW ──────────────────────────────────────────────────────────
+function renderOverview() {
+  const c = document.getElementById('overview-content');
+  c.innerHTML = OVERVIEW.map(mo => `
+    <div class="month-label">${mo.month}</div>
+    ${mo.items.map((item,i)=>{
+      const cfg = TYPE_CFG[item.type];
+      const acfg = APTIS_CFG[item.type];
+      return `
+      <div class="scard">
+        <div class="scard-header" style="background:${cfg.bg}" onclick="togOv(this)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-weight:700;font-size:14px;color:${cfg.tc}">${item.date}</span>
+            <span style="font-size:11px;padding:2px 9px;border-radius:8px;font-weight:600;background:#fff;border:1px solid ${cfg.border};color:${cfg.tc}">${cfg.label}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:11px;color:${cfg.tc}">${item.loc}</span>
+            <span class="chevron" style="color:${cfg.tc}">▼</span>
+          </div>
+        </div>
+        <div class="scard-body">
+          ${item.lessons.map(l=>`
+            <div class="lesson">
+              <div class="lesson-row"><span class="lesson-time">${l.t}</span><span class="lesson-title">${l.n}</span></div>
+              <div class="lesson-gv">${l.gv}</div>
+            </div>
+          `).join('')}
+          ${item.aptis ? `<div class="aptis-note" style="background:${acfg.bg};border-color:${acfg.border};color:${acfg.tc}">&#127919; ${item.aptis}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('')}
+  `).join('');
+}
+
+function togOv(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// ── WEEK NAVIGATION ──────────────────────────────────────────────────────────
+// Group days by week (Mon–Sun)
+function getWeekStart(dateStr) {
+  const d = new Date(dateStr);
+  const day = d.getDay(); // 0=Sun,1=Mon
+  const diff = (day === 0) ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0,10);
+}
+
+const weekMap = {};
+DAYS.forEach(day => {
+  const ws = getWeekStart(day.date);
+  if (!weekMap[ws]) weekMap[ws] = [];
+  weekMap[ws].push(day);
+});
+const weekKeys = Object.keys(weekMap).sort();
+let currentWeekIdx = 0;
+
+// Find the week containing today (2026-03-17)
+const TODAY = '2026-03-17';
+const todayWeek = getWeekStart(TODAY);
+currentWeekIdx = Math.max(0, weekKeys.indexOf(todayWeek));
+
+function fmtDate(str) {
+  const d = new Date(str);
+  return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});
+}
+
+function renderWeek() {
+  const ws = weekKeys[currentWeekIdx];
+  const days = weekMap[ws] || [];
+  const we = new Date(ws); we.setDate(we.getDate()+6);
+  document.getElementById('week-title').textContent =
+    'Tuần ' + (currentWeekIdx+1) + ' · ' + fmtDate(ws) + ' – ' + fmtDate(we.toISOString().slice(0,10));
+
+  const container = document.getElementById('days-container');
+  container.innerHTML = days.map((day, di) => {
+    const isToday = day.date === TODAY;
+    return `
+    <div class="day-card" style="${isToday?'border:2px solid #185FA5':''}">
+      <div class="day-header" onclick="togDay(${di},this)">
+        <div class="day-left">
+          <span class="day-date" style="${isToday?'color:#185FA5':''}">${isToday?'★ ':''} ${day.label}</span>
+          <div class="day-tags">${day.tags.map((t,ti)=>`<span class="dtag ${t}">${day.tagLabels[ti]}</span>`).join('')}</div>
+        </div>
+        <span class="chevron" id="chev-${di}">▼</span>
+      </div>
+      <div class="pill-row">${day.pills.map(p=>`<span class="spill" style="background:${p.c}22;color:${p.c};border:1px solid ${p.c}44">${p.l}</span>`).join('')}</div>
+      <div class="day-body" id="body-${di}">
+        ${day.blocks.map(b => {
+          const isClass = b.style==='class';
+          const isExam  = b.style==='exam';
+          return `<div class="block${isClass?' bloc-class':isExam?' bloc-exam':''}">
+            <span class="dot" style="background:${b.dot}"></span>
+            <div style="flex:1">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline">
+                <span class="btime">${b.time}</span>
+                <span class="bact">${b.act}</span>
+              </div>
+              ${b.note?`<div class="bnote">${b.note}</div>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // auto-open today
+  if (days.findIndex(d=>d.date===TODAY) >= 0) {
+    const idx = days.findIndex(d=>d.date===TODAY);
+    const body = document.getElementById('body-'+idx);
+    const chev = document.getElementById('chev-'+idx);
+    if (body) { body.classList.add('open'); chev.classList.add('open'); }
+  }
+}
+
+function togDay(i, header) {
+  const body = document.getElementById('body-'+i);
+  const chev = document.getElementById('chev-'+i);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function changeWeek(dir) {
+  currentWeekIdx = Math.max(0, Math.min(weekKeys.length-1, currentWeekIdx+dir));
+  renderWeek();
+}
+
+function sw(name, el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+renderWeek();
+renderOverview();
+
+
+// ════════════════════════════════════════════════════════
+// TIMER — POMODORO
+// ════════════════════════════════════════════════════════
+let pomoTimer=null, pomoRunning=false, pomoPhase='work', pomoCycle=1;
+const POMO_WORK=25*60, POMO_BREAK=5*60, POMO_LONG=15*60;
+let pomoLeft=POMO_WORK, pomoTotal=POMO_WORK;
+
+function fmtTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function pomoDraw(){
+  document.getElementById('pomo-display').textContent=fmtTime(pomoLeft);
+  const pct=1-(pomoLeft/pomoTotal);
+  const circ=2*Math.PI*44;
+  document.getElementById('pomo-ring').style.strokeDashoffset=circ*pct;
+  document.getElementById('pomo-ring').style.stroke=pomoPhase==='work'?'#185FA5':'#1D9E75';
+  const st=document.getElementById('pomo-state');
+  st.textContent=pomoPhase==='work'?'Học':'Nghỉ';
+  st.className='pomo-state '+(pomoPhase==='work'?'pomo-work':'pomo-break');
+  document.getElementById('pomo-count').textContent='Pomodoro #'+pomoCycle;
+}
+function pomoBtnClick(){
+  if(pomoRunning){clearInterval(pomoTimer);pomoRunning=false;document.getElementById('pomo-btn').textContent='Tiếp tục';}
+  else{pomoRunning=true;document.getElementById('pomo-btn').textContent='Tạm dừng';
+    pomoTimer=setInterval(()=>{
+      if(pomoLeft<=0){clearInterval(pomoTimer);pomoRunning=false;
+        try{new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAA').play();}catch(e){}
+        if(pomoPhase==='work'){pomoCycle++;pomoPhase='break';pomoLeft=pomoCycle%4===0?POMO_LONG:POMO_BREAK;pomoTotal=pomoLeft;}
+        else{pomoPhase='work';pomoLeft=POMO_WORK;pomoTotal=POMO_WORK;}
+        document.getElementById('pomo-btn').textContent='Bắt đầu';
+        pomoDraw();alert(pomoPhase==='break'?'Hết giờ học! Nghỉ ngơi nhé 🎉':'Hết giờ nghỉ! Vào học tiếp 💪');
+      } else {pomoLeft--;pomoDraw();}
+    },1000);
+  }
+}
+function pomoReset(){clearInterval(pomoTimer);pomoRunning=false;pomoPhase='work';pomoLeft=POMO_WORK;pomoTotal=POMO_WORK;pomoCycle=1;document.getElementById('pomo-btn').textContent='Bắt đầu';pomoDraw();}
+function pomoSkip(){clearInterval(pomoTimer);pomoRunning=false;
+  if(pomoPhase==='work'){pomoCycle++;pomoPhase='break';pomoLeft=pomoCycle%4===0?POMO_LONG:POMO_BREAK;pomoTotal=pomoLeft;}
+  else{pomoPhase='work';pomoLeft=POMO_WORK;pomoTotal=POMO_WORK;}
+  document.getElementById('pomo-btn').textContent='Bắt đầu';pomoDraw();
+}
+pomoDraw();
+
+// ════════════════════════════════════════════════════════
+// TIMER — ĐẾM NGƯỢC TỰ CHỈNH
+// ════════════════════════════════════════════════════════
+let cdTimer=null, cdRunning=false, cdLeft=0, cdTotal=25*60;
+function cdUpdate(){
+  const h=parseInt(document.getElementById('cd-h').value)||0;
+  const m=parseInt(document.getElementById('cd-m').value)||0;
+  const s=parseInt(document.getElementById('cd-s').value)||0;
+  cdTotal=h*3600+m*60+s; cdLeft=cdTotal;
+  document.getElementById('cd-display').textContent=fmtTime(cdLeft);
+  document.getElementById('cd-sub').textContent='Sẵn sàng';
+}
+function cdPreset(min){
+  clearInterval(cdTimer);cdRunning=false;
+  document.getElementById('cd-h').value=0;
+  document.getElementById('cd-m').value=min;
+  document.getElementById('cd-s').value=0;
+  cdTotal=min*60;cdLeft=cdTotal;
+  document.getElementById('cd-display').textContent=fmtTime(cdLeft);
+  document.getElementById('cd-sub').textContent='Sẵn sàng';
+  document.getElementById('cd-btn').textContent='Bắt đầu';
+}
+function cdBtnClick(){
+  if(cdLeft<=0){cdReset();return;}
+  if(cdRunning){clearInterval(cdTimer);cdRunning=false;document.getElementById('cd-btn').textContent='Tiếp tục';}
+  else{cdRunning=true;document.getElementById('cd-btn').textContent='Tạm dừng';
+    cdTimer=setInterval(()=>{
+      if(cdLeft<=0){clearInterval(cdTimer);cdRunning=false;
+        document.getElementById('cd-btn').textContent='Bắt đầu';
+        document.getElementById('cd-sub').textContent='Xong! ✅';
+        alert('Hết giờ! ⏰');
+      } else {
+        cdLeft--;
+        document.getElementById('cd-display').textContent=fmtTime(cdLeft);
+        const pct=Math.round((1-cdLeft/cdTotal)*100);
+        document.getElementById('cd-sub').textContent='Còn '+fmtTime(cdLeft)+' ('+pct+'%)';
+      }
+    },1000);
+  }
+}
+function cdReset(){clearInterval(cdTimer);cdRunning=false;cdLeft=cdTotal;document.getElementById('cd-display').textContent=fmtTime(cdLeft);document.getElementById('cd-sub').textContent='Sẵn sàng';document.getElementById('cd-btn').textContent='Bắt đầu';}
+cdUpdate();
+
+// ════════════════════════════════════════════════════════
+// TIMER — NHẮC GIỜ THEO BLOCK LỊCH
+// ════════════════════════════════════════════════════════
+function renderRemindList(){
+  const ws=weekKeys[currentWeekIdx];
+  const days=weekMap[ws]||[];
+  const today=new Date().toISOString().slice(0,10);
+  const todayData=days.find(d=>d.date===today)||days[0];
+  if(!todayData){document.getElementById('remind-list').innerHTML='<div style="color:#aaa;font-size:13px;padding:8px">Không có dữ liệu ngày hôm nay</div>';return;}
+  const blocks=todayData.blocks.filter(b=>b.time&&b.time.includes('h')&&!b.time.includes('Sáng')&&!b.time.includes('Chiều')&&!b.time.includes('Tối')&&!b.time.includes('Cả')&&!b.time.includes('Sau')&&!b.time.includes('Trực'));
+  document.getElementById('remind-list').innerHTML=blocks.map((b,i)=>`
+    <div class="remind-item">
+      <span class="remind-time" style="color:${b.dot}">${b.time.split('–')[0]}</span>
+      <span class="remind-act">${b.act}</span>
+      <button class="remind-btn" onclick="setTimerFromBlock('${b.time}','${b.act.replace(/'/g,'').substring(0,30)}')">⏱ Đặt</button>
+    </div>`).join('')||'<div style="color:#aaa;font-size:13px;padding:8px">Không có block giờ cụ thể hôm nay</div>';
+}
+
+function setTimerFromBlock(timeStr, label){
+  // Parse duration from time string like '7h30–9h00'
+  const parts=timeStr.split('–');
+  if(parts.length<2){alert('Không thể tự động tính thời gian từ block này');return;}
+  function toMin(t){const m=t.match(/(\d+)h(\d*)/);if(!m)return 0;return parseInt(m[1])*60+(parseInt(m[2])||0);}
+  const dur=toMin(parts[1])-toMin(parts[0]);
+  if(dur<=0||dur>300){alert('Không thể tự động tính — vui lòng chỉnh thủ công');return;}
+  cdPreset(dur);
+  sw('timer',document.querySelector('.tab:nth-child(4)'));
+  document.getElementById('cd-sub').textContent='Block: '+label;
+  alert('Đã đặt '+dur+' phút cho: '+label);
+}
+
+// ════════════════════════════════════════════════════════
+// MUSIC — lưu link, mở tab mới
+// ════════════════════════════════════════════════════════
+let musicList = JSON.parse(localStorage.getItem('bsnt_music') || '[]');
+let selectedMood = 'piano';
+const MOOD_EMOJI = {'piano':'🎹','lofi':'☁️','classical':'🎻','focus':'🧠','relax':'🌿','nature':'🌊','jazz':'🎷'};
+
+function selectMood(el, mood) {
+  document.querySelectorAll('.mood-tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  selectedMood = mood;
+}
+
+function getYTId(url) {
+  const r = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+  const pl = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  return { vid: r ? r[1] : null, list: pl ? pl[1] : null };
+}
+
+function getThumbnail(url) {
+  const { vid } = getYTId(url);
+  return vid ? 'https://img.youtube.com/vi/' + vid + '/mqdefault.jpg' : null;
+}
+
+function addMusic() {
+  const url = document.getElementById('music-url').value.trim();
+  const name = document.getElementById('music-name').value.trim()
+    || (MOOD_EMOJI[selectedMood] + ' Playlist ' + (musicList.length + 1));
+  if (!url || !url.includes('youtube')) {
+    alert('Vui lòng dán link YouTube hợp lệ!'); return;
+  }
+  const thumb = getThumbnail(url);
+  musicList.unshift({ id: Date.now(), name, url, thumb, mood: selectedMood });
+  localStorage.setItem('bsnt_music', JSON.stringify(musicList));
+  document.getElementById('music-url').value = '';
+  document.getElementById('music-name').value = '';
+  renderMusic();
+}
+
+function openMusic(url) {
+  window.open(url, '_blank');
+}
+
+function deleteMusic(id) {
+  if (!confirm('Xoá playlist này?')) return;
+  musicList = musicList.filter(m => m.id !== id);
+  localStorage.setItem('bsnt_music', JSON.stringify(musicList));
+  renderMusic();
+}
+
+function renderMusic() {
+  const el = document.getElementById('music-list');
+  if (musicList.length === 0) {
+    el.innerHTML = '<div class="music-empty">Chưa có playlist nào.<br>Dán link YouTube bên trên để lưu lại! 🎵</div>';
+    return;
+  }
+  el.innerHTML = musicList.map(m => {
+    const thumb = m.thumb
+      ? '<img src="' + m.thumb + '" alt="" onerror="this.style.display=\'none\'">'
+      : '<span style="font-size:22px">' + (MOOD_EMOJI[m.mood] || '🎵') + '</span>';
+    return '<div class="music-item">' +
+      '<div class="music-item-header">' +
+        '<div class="music-thumb">' + thumb + '</div>' +
+        '<div class="music-info">' +
+          '<div class="music-title">' + m.name + '</div>' +
+          '<div class="music-url">' + m.url.substring(0, 48) + (m.url.length > 48 ? '…' : '') + '</div>' +
+          '<div style="margin-top:3px"><span style="font-size:10px;padding:2px 7px;border-radius:8px;background:#f0ede8;color:#888">' + (MOOD_EMOJI[m.mood] || '🎵') + ' ' + m.mood + '</span></div>' +
+        '</div>' +
+        '<div class="music-actions">' +
+          '<button class="mact-btn" onclick="openMusic(\'' + m.url + '\')" title="Mở YouTube">▶ Mở</button>' +
+          '<button class="mact-btn del" onclick="deleteMusic(' + m.id + ')">✕</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+renderMusic();
+// Hook renderRemindList into tab switch
+const _origSw=sw;
+window.sw=function(name,el){
+  _origSw(name,el);
+  if(name==='timer')renderRemindList();
+};
+
+</script>
+</body>
+</html>
