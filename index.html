@@ -185,7 +185,10 @@
 
 <div class="week-nav">
   <button class="nav-btn" onclick="changeWeek(-1)">← Tuần trước</button>
-  <div class="week-title" id="week-title"></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+    <div class="week-title" id="week-title"></div>
+    <button class="nav-btn" onclick="goToToday()" id="today-btn" style="font-size:11px;padding:3px 12px;background:#185FA5;color:#fff;border-color:#185FA5">Hôm nay</button>
+  </div>
   <button class="nav-btn" onclick="changeWeek(1)">Tuần sau →</button>
 </div>
 
@@ -946,9 +949,24 @@ const weekKeys = Object.keys(weekMap).sort();
 let currentWeekIdx = 0;
 
 // Find the week containing today (2026-03-17)
-const TODAY = '2026-03-17';
+// Lấy ngày hôm nay thực tế từ thiết bị
+const _now = new Date();
+const TODAY = _now.toISOString().slice(0,10);
+
+// Tìm tuần chứa hôm nay
 const todayWeek = getWeekStart(TODAY);
-currentWeekIdx = Math.max(0, weekKeys.indexOf(todayWeek));
+const todayWeekIdx = weekKeys.indexOf(todayWeek);
+
+// Nếu hôm nay nằm trong khoảng lịch → mở đúng tuần đó
+// Nếu trước lịch → mở tuần đầu tiên
+// Nếu sau lịch → mở tuần cuối cùng
+if (todayWeekIdx >= 0) {
+  currentWeekIdx = todayWeekIdx;
+} else if (TODAY < weekKeys[0]) {
+  currentWeekIdx = 0;
+} else {
+  currentWeekIdx = weekKeys.length - 1;
+}
 
 function fmtDate(str) {
   const d = new Date(str);
@@ -959,14 +977,22 @@ function renderWeek() {
   const ws = weekKeys[currentWeekIdx];
   const days = weekMap[ws] || [];
   const we = new Date(ws); we.setDate(we.getDate()+6);
-  document.getElementById('week-title').textContent =
-    'Tuần ' + (currentWeekIdx+1) + ' · ' + fmtDate(ws) + ' – ' + fmtDate(we.toISOString().slice(0,10));
+  const isCurrentWeek = (ws === getWeekStart(TODAY));
+  const weekLabel = isCurrentWeek
+    ? 'Tuần này · ' + fmtDate(ws) + ' – ' + fmtDate(we.toISOString().slice(0,10))
+    : 'Tuần ' + (currentWeekIdx+1) + ' · ' + fmtDate(ws) + ' – ' + fmtDate(we.toISOString().slice(0,10));
+  document.getElementById('week-title').textContent = weekLabel;
 
   const container = document.getElementById('days-container');
   container.innerHTML = days.map((day, di) => {
+    // So sánh với ngày thực tế của thiết bị
     const isToday = day.date === TODAY;
+    const isPast  = day.date < TODAY;
     return `
-    <div class="day-card" style="${isToday?'border:2px solid #185FA5':''}">
+    <div class="day-card" style="${
+      isToday ? 'border:2px solid #185FA5;' :
+      isPast  ? 'opacity:0.55;' : ''
+    }">
       <div class="day-header" onclick="togDay(${di},this)">
         <div class="day-left">
           <span class="day-date" style="${isToday?'color:#185FA5':''}">${isToday?'★ ':''} ${day.label}</span>
@@ -994,12 +1020,20 @@ function renderWeek() {
     </div>`;
   }).join('');
 
-  // auto-open today
-  if (days.findIndex(d=>d.date===TODAY) >= 0) {
-    const idx = days.findIndex(d=>d.date===TODAY);
-    const body = document.getElementById('body-'+idx);
-    const chev = document.getElementById('chev-'+idx);
-    if (body) { body.classList.add('open'); chev.classList.add('open'); }
+  // auto-open và scroll đến ngày hôm nay
+  const todayDayIdx = days.findIndex(d => d.date === TODAY);
+  if (todayDayIdx >= 0) {
+    const body = document.getElementById('body-' + todayDayIdx);
+    const chev = document.getElementById('chev-' + todayDayIdx);
+    if (body) {
+      body.classList.add('open');
+      chev.classList.add('open');
+      // Scroll nhẹ đến ngày hôm nay sau khi render xong
+      setTimeout(() => {
+        const card = body.closest('.day-card');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
   }
 }
 
@@ -1012,6 +1046,19 @@ function togDay(i, header) {
 
 function changeWeek(dir) {
   currentWeekIdx = Math.max(0, Math.min(weekKeys.length-1, currentWeekIdx+dir));
+  renderWeek();
+}
+
+function goToToday() {
+  const todayWk = getWeekStart(TODAY);
+  const idx = weekKeys.indexOf(todayWk);
+  if (idx >= 0) {
+    currentWeekIdx = idx;
+  } else if (TODAY < weekKeys[0]) {
+    currentWeekIdx = 0;
+  } else {
+    currentWeekIdx = weekKeys.length - 1;
+  }
   renderWeek();
 }
 
